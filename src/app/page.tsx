@@ -1,69 +1,96 @@
-import Image from "next/image";
+"use client";
+
+import { useState, useCallback, Suspense } from "react";
+import dynamic from "next/dynamic";
+import LoadingScreen from "@/components/ui/LoadingScreen";
+import CustomCursor from "@/components/navigation/CustomCursor";
+import HUD from "@/components/navigation/HUD";
+import Hero from "@/components/sections/Hero";
+import About from "@/components/sections/About";
+import Experience from "@/components/sections/Experience";
+import Projects from "@/components/sections/Projects";
+import TechStack from "@/components/sections/TechStack";
+import Performance from "@/components/sections/Performance";
+import Accessibility from "@/components/sections/Accessibility";
+import EngineeringLab from "@/components/sections/EngineeringLab";
+import Contact from "@/components/sections/Contact";
+import Footer from "@/components/sections/Footer";
+import { useScrollSystem } from "@/components/three/CameraRig";
+import { portfolioData } from "@/data/portfolio";
+import { CursorProvider } from "@/hooks/useCursorContext";
+
+const World = dynamic(() => import("@/components/three/World"), { ssr: false });
 
 export default function Home() {
+  const [loading, setLoading] = useState(true);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [activeSection, setActiveSection] = useState(0);
+
+  const handleLoadComplete = useCallback(() => {
+    setLoading(false);
+  }, []);
+
+  const { scrollToSection } = useScrollSystem({
+    onProgress: setScrollProgress,
+    onSectionChange: setActiveSection,
+    sectionCount: portfolioData.sections.length,
+  });
+
+  // Background gradient based on scroll
+  const bgStyle = {
+    background: `radial-gradient(ellipse at ${30 + scrollProgress * 40}% ${20 + scrollProgress * 60}%, rgba(0, 229, 255, ${0.02 + scrollProgress * 0.01}) 0%, transparent 60%)`,
+    transition: "background 0.5s ease",
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+    <CursorProvider>
+      {/* Loading Screen */}
+      {loading && <LoadingScreen onComplete={handleLoadComplete} />}
+
+      {/* Custom Cursor */}
+      <CustomCursor />
+
+      {/* HUD Navigation */}
+      {!loading && (
+        <HUD activeSection={activeSection} onNavigate={scrollToSection} />
+      )}
+
+      {/* 3D World (background) */}
+      {!loading && (
+        <Suspense fallback={null}>
+          <World scrollProgress={scrollProgress} />
+        </Suspense>
+      )}
+
+      {/* Scanline overlay */}
+      <div className="scanline-overlay" />
+
+      {/* Content */}
+      <main style={{ position: "relative", zIndex: 5, ...bgStyle }}>
+        <Hero />
+
+        <div style={{ position: "relative", zIndex: 10 }}>
+          {/* Dark overlay for readability over 3D */}
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background: "linear-gradient(180deg, var(--bg-primary) 0%, rgba(10, 10, 12, 0.95) 5%, rgba(10, 10, 12, 0.92) 50%, rgba(10, 10, 12, 0.95) 95%, var(--bg-primary) 100%)",
+              pointerEvents: "none",
+            }}
+          />
+
+          <About />
+          <Experience />
+          <Projects />
+          <TechStack />
+          <Performance />
+          <Accessibility />
+          <EngineeringLab />
+          <Contact />
+          <Footer />
         </div>
       </main>
-    </div>
+    </CursorProvider>
   );
 }
